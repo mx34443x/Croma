@@ -80,6 +80,7 @@ public partial class MainWindow : Window
         };
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) DrawPhoto(); RunSampler(); };
         InitDashboard();
+        InitUpdates();
         ready = true;
         Labels();
         DisplayState();
@@ -163,6 +164,7 @@ public partial class MainWindow : Window
         sampleClock.Stop();
         expiryClock.Stop();
         sensors.Dispose();
+        if (!programmaticTest) FinishUpdate();
         if (registered) UnregisterHotKey(hwnd, ShortcutId);
     }
     private void DragTitle(object sender, MouseButtonEventArgs e)
@@ -175,9 +177,11 @@ public partial class MainWindow : Window
     private void PageClick(object s, RoutedEventArgs e)
     {
         bool fps = s == FpsTab;
+        UpdatesPage.Visibility = s == UpdatesTab ? Visibility.Visible : Visibility.Collapsed;
+        UpdatesTab.Tag = s == UpdatesTab ? "on" : null;
         MonitorPage.Visibility = s == MonitorTab ? Visibility.Visible : Visibility.Collapsed;
         MonitorTab.Tag = s == MonitorTab ? "on" : null;
-        PageTitle.Text = s == MonitorTab ? "Monitor del sistema" : s == ColorTab ? "Color de pantalla" :
+        PageTitle.Text = s == UpdatesTab ? "Actualizaciones" : s == MonitorTab ? "Monitor del sistema" : s == ColorTab ? "Color de pantalla" :
             fps ? "Perfiles de juego" : "Rendimiento del PC";
         PcPage.Visibility = s == PcTab ? Visibility.Visible : Visibility.Collapsed;
         ColorPage.Visibility = s == ColorTab ? Visibility.Visible : Visibility.Collapsed;
@@ -193,7 +197,7 @@ public partial class MainWindow : Window
         }
         else if (s == ColorTab) DrawPhoto();
         else if (s == PcTab) { Hertz.Text = WindowsMode.Refresh(); PcDisplay(); }
-        else if (!frozen) RenderMonitor();
+        else if (s == MonitorTab && !frozen) RenderMonitor();
         RunSampler();
     }
 

@@ -1,3 +1,18 @@
+# Croma 3.1.0
+
+## Actualizaciones desde GitHub
+
+- Croma comprueba las versiones estables al arrancar y cada seis horas. Descarga en segundo plano la edición que tienes instalada y aplica el cambio al cerrar.
+- En **Actualizaciones** puedes buscar una versión a mano, consultar la última comprobación o desactivar las descargas automáticas.
+- Se verifica la firma del manifiesto, el tamaño, los hashes SHA-256 del ZIP y del ejecutable, la edición y el arranque. Croma conserva una copia del ejecutable anterior junto a la aplicación.
+- Los ajustes de color, los perfiles y las copias de recuperación siguen en la carpeta de datos de cada usuario.
+
+## Instalación
+
+Si utilizas Croma 3.0 o anterior, descarga esta versión una vez. Extrae **Croma-Windows.zip** para Windows x64, o **Croma-Windows-Lite.zip** si tienes .NET Desktop Runtime 10 x64. Abre Croma.exe o ejecuta **Instalar.ps1** para añadirla a Inicio.
+
+Las futuras actualizaciones estables llegan automáticamente desde esta versión. **Croma-update.json** y **SHA256SUMS.txt** son archivos de verificación. La firma de actualización de Croma es independiente de Authenticode. Los ejecutables no llevan certificado comercial de Windows.
+
 # Croma 3.0.0
 
 ## Novedades

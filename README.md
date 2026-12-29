@@ -1,4 +1,4 @@
-# Croma 3.0
+# Croma 3.1
 
 Ajusta el color de todas tus pantallas, prepara Windows para jugar y compara el uso de recursos entre partidas. Croma funciona en español y guarda las preferencias en tu PC.
 
@@ -15,9 +15,9 @@ En [Releases](https://github.com/mx34443x/Croma/releases/latest), descarga el ZI
 | [**Croma-Windows.zip**](https://github.com/mx34443x/Croma/releases/latest/download/Croma-Windows.zip) | Incluye el entorno de ejecución. Recomendada para empezar. |
 | [**Croma-Windows-Lite.zip**](https://github.com/mx34443x/Croma/releases/latest/download/Croma-Windows-Lite.zip) | Usa [Microsoft .NET Desktop Runtime 10 de 64 bits](https://dotnet.microsoft.com/es-es/download/dotnet/10.0) instalado en el equipo. |
 
-Los ejecutables de esta versión se distribuyen sin firma digital. Puedes verificar cada ZIP con `Get-FileHash -Algorithm SHA256` y contrastar el resultado con [las sumas de la versión](https://github.com/mx34443x/Croma/releases/latest/download/SHA256SUMS.txt).
+Desde la versión 3.1, Croma verifica cada actualización con su clave pública. Los ejecutables se distribuyen sin certificado Authenticode. Puedes verificar cada ZIP con `Get-FileHash -Algorithm SHA256` y contrastar el resultado con [las sumas de la versión](https://github.com/mx34443x/Croma/releases/latest/download/SHA256SUMS.txt).
 
-## Cuatro paneles
+## Paneles de Croma
 
 ### Rendimiento
 
@@ -57,8 +57,20 @@ La gráfica cubre el último minuto. El registro recoge hasta 3600 muestras, apr
 
 Las capturas usan datos de ejemplo. Las mediciones reales dependen de la carga del equipo.
 
+### Actualizaciones
+
+Croma 3.1 consulta [la última publicación estable](https://github.com/mx34443x/Croma/releases/latest) al abrirse y cada seis horas mientras está en uso. Descarga la edición correspondiente en segundo plano. La actualización se instala al cerrar Croma y se inicia la próxima vez que la abras. Si ya tenías Croma 3.0, instala la versión 3.1 una vez para activar esta función.
+
+- **Buscar ahora** busca y descarga la última versión disponible. Una vez lista, puedes elegir **Cerrar y actualizar** o seguir trabajando.
+- El interruptor permite desactivar las comprobaciones y descargas automáticas. Croma funciona también sin conexión.
+- Croma comprueba la firma del manifiesto, el tamaño del ZIP, las huellas SHA-256 del paquete y del ejecutable, la edición, la versión y el arranque. Solo admite versiones posteriores. Conserva el ejecutable anterior con extensión `.exe.bak`.
+- El programa necesita permisos de escritura en la carpeta local que contiene `Croma.exe`. Las compilaciones de desarrollo dejan el actualizador desactivado.
+
+![Panel de la versión instalada, última consulta y preferencias de actualización](docs/Actualizaciones.png)
+
 ## Privacidad y recuperación
 
+- Las actualizaciones hacen solicitudes HTTPS de lectura a GitHub y a su servicio de descargas. La consulta identifica la versión de Croma y se realiza sin token. No hay un servicio que permanezca activo al cerrar la aplicación.
 - Croma funciona sin cuenta. Las fotos y los registros de sensores se procesan en el equipo. El CSV se escribe solo al exportar.
 - Las preferencias y el estado de recuperación se guardan en `%LOCALAPPDATA%\Croma`. Conserva la subcarpeta `Perfiles` para poder restaurar las opciones de juego.
 - La instalación por usuario crea un acceso directo en Inicio y guarda el ejecutable en `%LOCALAPPDATA%\Programs\Croma`. Cuando lo sustituye, conserva la versión previa con extensión `.bak`.
@@ -87,3 +99,17 @@ La compilación ejecuta `Croma.exe --comprobar` antes de comprimir cada edición
 Las pruebas de integración `--desktop` y `--roundtrip` aplican cambios temporales al escritorio o al perfil del equipo. Están separadas de las pruebas habituales. Consulta la [guía](Guia.txt) antes de usarlas.
 
 Los contadores se implementan con [GetSystemTimes de Windows](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes) y las [consultas de dispositivos de NVIDIA NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html).
+
+## Publicar una actualización
+
+Este procedimiento es para el mantenedor de **mx34443x/Croma**. Las compilaciones normales y las pruebas funcionan sin la clave de firma.
+
+1. Cambia la versión estable `X.Y.Z` en `src/Croma.csproj`, sincroniza `src/app.manifest` y añade al principio de `CAMBIOS.md` una sección con el título `# Croma X.Y.Z`.
+2. Guarda en un commit los archivos revisados de la rama `main`. El origen del repositorio debe coincidir con el proyecto de GitHub.
+3. En PowerShell 7.2 o posterior, con GitHub CLI autenticada y la clave de firma de este proyecto, ejecuta `.\Publicar.ps1 -Publicar`. Sin el parámetro `-Publicar` el script solo prepara y verifica los paquetes de forma local.
+
+El script ejecuta las pruebas, construye las dos ediciones, firma el manifiesto y valida los ZIP. Al publicar sube el commit y la etiqueta, crea la versión estable en GitHub y vuelve a comprobar el manifiesto público. Cada entrega incluye `Croma-Windows.zip`, `Croma-Windows-Lite.zip`, `Croma-update.json` y `SHA256SUMS.txt`. Los cambios de código o las etiquetas por sí solos no activan descargas.
+
+La clave privada ECDSA P-256 se guarda en el proveedor de claves de Windows del usuario que publica. Solo su parte pública está en el repositorio. Antes de cambiar de PC o de reinstalar Windows, publica una versión de transición que confíe en la nueva clave y fírmala con la actual. Si se pierde el acceso a la clave anterior, los usuarios necesitarán instalar manualmente una versión que reconozca la sustituta.
+
+Para ensayar una sustitución real, tras compilar ejecuta `Pruebas.exe --paquetes RUTA_AL_EXE_ANTERIOR` desde la carpeta que contiene los ZIP y el manifiesto. Usa `--canal` en lugar de `--paquetes` para comprobar los ficheros publicados. Las dos opciones ensayan la instalación en una carpeta temporal con una copia del ejecutable anterior.

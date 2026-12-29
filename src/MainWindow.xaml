@@ -255,6 +255,12 @@
           <Button Name="MonitorTab" Style="{StaticResource Tab}"  Click="PageClick">
             <StackPanel Orientation="Horizontal" Margin="14,0"><TextBlock Style="{StaticResource Symbol}" Text="&#xE9D9;" Width="29" FontSize="17"/><TextBlock Text="Monitor"/></StackPanel>
           </Button>
+          <Button Name="UpdatesTab" Style="{StaticResource Tab}" Click="PageClick">
+            <Grid Margin="14,0" Width="140">
+              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Symbol}" Text="&#xE895;" Width="29" FontSize="17"/><TextBlock Text="Actualizaciones"/></StackPanel>
+              <Ellipse Name="UpdateReady" Visibility="Collapsed" Width="7" Height="7" Fill="{StaticResource Mint}" HorizontalAlignment="Right"/>
+            </Grid>
+          </Button>
           </StackPanel>
           <StackPanel Margin="18,0,18,21" VerticalAlignment="Bottom">
             <TextBlock Text="SESIÓN" Style="{StaticResource Eyebrow}" Margin="13,0,0,13"/>
@@ -268,7 +274,7 @@
               <Ellipse Name="ActiveDot" Width="8" Height="8" HorizontalAlignment="Right" Fill="{StaticResource Mint}" Visibility="Collapsed"/>
             </Grid>
             <Border BorderBrush="#303238" BorderThickness="0,1,0,0" Padding="12,16,8,2">
-              <Grid><TextBlock Text="Croma   3.0" Foreground="#9599A4" FontSize="12"/>
+              <Grid><TextBlock Name="BuildLabel" Text="Croma" Foreground="#9599A4" FontSize="12"/>
                 <TextBlock Text="x64" Foreground="#9599A4" FontSize="12" HorizontalAlignment="Right"/>
               </Grid>
             </Border>
@@ -282,6 +288,62 @@
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-9,0">
             <Button Style="{StaticResource IconButton}" Content="&#xE921;" Click="Minimize" ToolTip="Minimizar" AutomationProperties.Name="Minimizar"/>
             <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" Click="Quit" ToolTip="Cerrar y restaurar el PC" AutomationProperties.Name="Cerrar"/>
+          </StackPanel>
+        </Grid>
+        <Grid Grid.Row="1" Name="UpdatesPage" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="158"/><RowDefinition Height="136"/><RowDefinition Height="54"/><RowDefinition Height="86"/><RowDefinition/>
+          </Grid.RowDefinitions>
+          <Grid>
+            <Grid.Clip><RectangleGeometry Rect="0,0,744,158" RadiusX="16" RadiusY="16"/></Grid.Clip>
+            <Image Source="{Binding ElementName=Landscape,Path=Source}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Border>
+              <Border.Background><LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Color="#FF1E2026" Offset="0"/>
+                <GradientStop Color="#E51D2025" Offset=".32"/>
+                <GradientStop Color="#30212125" Offset=".92"/>
+              </LinearGradientBrush></Border.Background>
+            </Border>
+            <StackPanel Margin="24,0" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Croma" FontSize="28" FontWeight="SemiBold"/>
+                <Border Background="#253A36" CornerRadius="10" VerticalAlignment="Center" Margin="14,4,0,0" Padding="10,4">
+                  <TextBlock Text="Canal estable" Foreground="{StaticResource Mint}" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+              </StackPanel>
+              <TextBlock Name="EditionLabel" Foreground="#DFDFE4" Margin="0,4,0,12"/>
+              <Button Style="{StaticResource Chip}" Click="OpenReleases" Content="Ver versiones en GitHub  ↗" HorizontalAlignment="Left" Background="#CC23252B" Margin="0"/>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition/><ColumnDefinition Width="188"/></Grid.ColumnDefinitions>
+              <Border Background="#25292E" CornerRadius="13" Width="45" Height="45" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <TextBlock Name="UpdateIcon" Style="{StaticResource Symbol}" Text="&#xE895;" Foreground="{StaticResource Mint}" FontSize="22" HorizontalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock Name="UpdateHeadline" Text="Actualizaciones activadas" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Name="UpdateDetail" Text="Buscaremos novedades en GitHub dentro de unos segundos." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                <ProgressBar Name="UpdateProgress" Visibility="Collapsed" Margin="0,9,0,0" Height="4" Minimum="0" Maximum="100" Background="#34353B" BorderThickness="0" Foreground="{StaticResource Mint}"/>
+              </StackPanel>
+              <Button Name="CheckNow" Grid.Column="2" Style="{StaticResource Action}" Click="CheckClick" Content="Buscar ahora" Width="180" Height="46" FontSize="15"/>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="2" Margin="0,6,0,0">
+            <TextBlock Text="Preferencias" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17"/>
+            <TextBlock Name="LastChecked" Style="{StaticResource Hint}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+          <Border Grid.Row="3" Style="{StaticResource Card}" Padding="4,7">
+            <CheckBox Style="{StaticResource Module}" Name="AutoUpdate" Content="Actualizar automáticamente" Click="AutoClick" Uid="&#xE895;"
+                Tag="Buscar al abrir Croma y cada seis horas. Instalar la nueva versión al cerrar."/>
+          </Border>
+          <StackPanel Grid.Row="4" Margin="0,24,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Symbol}" Text="&#xE72E;" FontSize="15" Foreground="{StaticResource Mint}" Margin="0,0,10,0"/>
+              <TextBlock Text="Verificación de cada versión" FontWeight="SemiBold" FontSize="15"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" LineHeight="21" Margin="25,7,10,0"
+               Text="Croma comprueba la firma y los archivos descargados de mx34443x/Croma. Antes de instalar, prueba el arranque en segundo plano. Al actualizar, guarda una copia del ejecutable anterior y conserva tus ajustes."/>
           </StackPanel>
         </Grid>
         <Grid Grid.Row="1" Name="PcPage">

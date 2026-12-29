@@ -10,13 +10,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Art\Croma.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <Product>Croma</Product>
     <AssemblyTitle>Croma</AssemblyTitle>
     <Description>Color de pantalla, monitor del sistema y perfiles de rendimiento</Description>
     <DebugType>embedded</DebugType>
     <PathMap>$(MSBuildProjectDirectory)=/_/src</PathMap>
   </PropertyGroup>
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <AssemblyMetadata Include="CromaEdition" Value="lite" Condition="'$(SelfContained)' != 'true'"/>
+    <AssemblyMetadata Include="CromaEdition" Value="full" Condition="'$(SelfContained)' == 'true'"/>
+  </ItemGroup>
   <ItemGroup>
     <Resource Include="Art\Valle.png" />
     <Resource Include="Art\Croma.ico" />

@@ -20,6 +20,11 @@ internal static class Check
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Length is 1 or 2 && args[0] is "--paquetes" or "--canal")
+        {
+            UpdateChecks.Packages(args[0]=="--canal",args.ElementAtOrDefault(1)).GetAwaiter().GetResult();
+            return;
+        }
         if (args.Contains("--roundtrip"))
         {
             using var running = new PcMode();
@@ -67,6 +72,7 @@ internal static class Check
             Console.WriteLine("OK perfil global en memoria, sin guardar en el controlador.");
             return;
         }
+        UpdateChecks.Offline();
         foreach (var intensity in new[] { 1.0, 1.85, 2.7, 4.0 })
         {
             var matrix = Saturation.Matrix(intensity);
@@ -265,6 +271,11 @@ internal static class Check
         Expect(w.SummaryRows.Items[0] is Metric { Prior: not null },"Historial de dos partidas");
         Paint("Resumen");
         Click(w.SummaryButton);
+        Click(w.ColorTab);
+        Click(w.UpdatesTab);
+        Expect(w.UpdatesPage.Visibility == Visibility.Visible && w.MonitorPage.Visibility == Visibility.Collapsed
+            && w.BuildLabel.Text.Contains(Updates.Current.ToString()),"Actualizaciones");
+        Paint("Actualizaciones");
         Click(w.ColorTab);
         if (args.Contains("--desktop"))
         {

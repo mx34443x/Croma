@@ -16,10 +16,10 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args is ["--comprobar"])
+        if (args is ["--comprobar"] or ["--comprobar", _])
         {
             // Validate packaged resources without activating the running instance or changing Windows.
-            Environment.ExitCode = CheckPackage();
+            Environment.ExitCode = args.Length == 2 && args[1] != Updates.Edition ? 3 : CheckPackage();
             return;
         }
         using var instance = new Mutex(true, @"Local\Croma.61aa94d1-8765-4db4-b174-664c132b0096", out var first);

@@ -1,4 +1,4 @@
-CROMA 3.0
+CROMA 3.1
 Color, rendimiento y monitor del sistema para Windows x64
 
 PRIMEROS PASOS
@@ -11,6 +11,27 @@ Al actualizar, cierra la ventana anterior de Croma y ábrela desde Inicio.
 
 La app recuerda tus controles y tu mezcla favorita. El filtro y el modo FPS
 arrancan apagados de forma predeterminada. Puedes usarlos por separado.
+
+ACTUALIZACIONES
+
+Al abrir Croma y cada seis horas mientras está en uso, la app consulta la
+última publicación estable de mx34443x/Croma en GitHub. Si hay una versión
+posterior, descarga tu misma edición y comprueba la firma del manifiesto,
+el tamaño, el contenido y el arranque antes de instalar. No necesitas una
+cuenta de GitHub. En Actualizaciones puedes desactivar la búsqueda automática
+o pulsar Buscar ahora para buscar y descargar una versión manualmente.
+
+Cuando aparezca «Cerrar y actualizar», puedes seguir jugando. Al cerrar
+Croma normalmente se sustituye el ejecutable. La próxima vez que abras
+Croma se iniciará la nueva versión. Si cierras antes de terminar la descarga,
+se podrá volver a intentar al abrirla. Se conserva un archivo .exe.bak
+en la carpeta de la aplicación para recuperar la versión anterior.
+
+La app debe llamarse Croma.exe y estar en una carpeta local con permisos de
+escritura. En equipos sin conexión podrás seguir usando la versión instalada.
+Si una actualización falla, comprueba los permisos, la conexión y el espacio
+disponible. Los registros de partidas pendientes siguen necesitando exportación
+antes de salir. Para pasar de la versión 3.0 a la 3.1, instala la 3.1 una vez.
 
 RENDIMIENTO
 
