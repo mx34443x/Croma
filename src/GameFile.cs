@@ -12,6 +12,7 @@ internal sealed class GameFile
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly Regex RustLine = new(@"^([ \t]*)([\w.]+)([ \t]+"")([^""\r\n]*)(""[ \t]*)(?=\r?$)", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex MinecraftLine = new(@"^([ \t]*)([\w.]+)(:)([^\r\n]*?)()(?=\r?$)", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex IniLine = new(@"^([ \t]*)([\w.]+)([ \t]*=[ \t]*)([^#;\r\n]*?)([ \t]*(?:[#;][^\r\n]*)?)(?=\r?$)", RegexOptions.Multiline | RegexOptions.Compiled);
     private readonly Target target;
     private readonly string snapshot, statePath;
     private readonly Dictionary<string,string> current = new();
@@ -30,7 +31,7 @@ internal sealed class GameFile
         hasBom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
         snapshot = Utf8.GetString(bytes.AsSpan(hasBom ? 3 : 0));
         if (snapshot.IndexOf('\0') >= 0) throw new InvalidDataException("El formato del archivo no es compatible.");
-        lines = target.Game == Game.Rust ? RustLine : MinecraftLine;
+        lines = target.Game switch { Game.Rust => RustLine, Game.Anachronic => IniLine, _ => MinecraftLine };
         var allowed = Presets.Options(target.Game).Select(o => o.Key).ToHashSet();
         foreach (Match m in lines.Matches(snapshot))
         {
@@ -38,7 +39,14 @@ internal sealed class GameFile
             if (allowed.Contains(key) && !current.TryAdd(key, m.Groups[4].Value))
                 throw new InvalidDataException("La opción " + key + " está duplicada. No se modificará el archivo.");
         }
-        if (current.Count < 3 || !current.ContainsKey(target.Game == Game.Rust ? "graphics.shadowmode" : "renderDistance"))
+        bool known = target.Game switch
+        {
+            Game.Rust => current.ContainsKey("graphics.shadowmode"),
+            Game.Anachronic => current.ContainsKey("upscaler_mode") && current.ContainsKey("draw_scale") &&
+                current.ContainsKey("texture_detail") && Regex.IsMatch(snapshot, @"(?im)^[ \t]*\[picture\][ \t]*\r?$"),
+            _ => current.ContainsKey("renderDistance")
+        };
+        if (current.Count < 3 || !known)
             throw new InvalidDataException("No se reconoce la configuración. Abre el juego una vez y ciérralo.");
         saved = File.Exists(statePath) ? JsonSerializer.Deserialize<List<Change>>(File.ReadAllText(statePath)) ??
             throw new InvalidDataException("No se puede leer la copia de ajustes.") : [];

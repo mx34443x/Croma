@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Croma;
 
 internal static class Program
@@ -14,6 +16,12 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--comprobar"])
+        {
+            // Validate packaged resources without activating the running instance or changing Windows.
+            Environment.ExitCode = CheckPackage();
+            return;
+        }
         using var instance = new Mutex(true, @"Local\Croma.61aa94d1-8765-4db4-b174-664c132b0096", out var first);
         if (!first)
         {
@@ -36,5 +44,23 @@ internal static class Program
             Reset();
             MessageBox.Show("No se pudo continuar. " + ex.Message, "Croma", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+    private static int CheckPackage()
+    {
+        try
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            using var screen = new ScreenFilter();
+            using var pc = new PcMode();
+            var view = new MainWindow(screen, pc, test:true);
+            view.Measure(new Size(1008,686));
+            view.Arrange(new Rect(0,0,1008,686));
+            view.UpdateLayout();
+            bool loaded = view.Landscape.Source is { Width: > 0 } && view.MonitorTab != null && !screen.Active && !pc.Active;
+            view.Close();
+            app.Shutdown();
+            return loaded ? 0 : 1;
+        }
+        catch (Exception) { return 2; }
     }
 }

@@ -10,11 +10,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Art\Croma.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <Product>Croma</Product>
     <AssemblyTitle>Croma</AssemblyTitle>
-    <Description>Saturación de pantalla y perfiles de rendimiento</Description>
+    <Description>Color de pantalla, monitor del sistema y perfiles de rendimiento</Description>
     <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/_/src</PathMap>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Art\Valle.png" />

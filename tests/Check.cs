@@ -84,11 +84,79 @@ internal static class Check
             Expect(Math.Abs((matrix[0]-matrix[1])-intensity) < 0.00001,"Saturación");
         }
         Console.WriteLine("OK matriz, grises e inversa al 100, 185, 270 y 400 %.");
+        foreach (var look in new[] { Look.Neutral, new Look(160,115,-9,21), new Look(400,70,25,-50), new Look(100,140,-25,50) })
+        {
+            var a=look.Transform();
+            var b=look.Transform(true);
+            for (int i=0;i<5;i++) for(int j=0;j<5;j++)
+            {
+                double sum=0;
+                for(int k=0;k<5;k++) sum += a[5*i+k]*b[5*k+j];
+                Expect(Math.Abs(sum-(i==j?1:0))<0.00001,"Color e inversa");
+            }
+        }
+        Expect(!new Look(85,100,0,0).Valid && !new Look(120,50,0,0).Valid,"Rangos de color");
+        Expect(Sensors.Load(0,0,20,50)==null && Sensors.Load(20,50,30,100)==80,"Deltas de CPU");
+        var history = new History();
+        history.Begin();
+        for (int i=0;i<3610;i++) history.Append(new Reading(DateTimeOffset.UnixEpoch.AddSeconds(i),30.25,null,40,4,10,null,null,null));
+        Expect(!history.Recording && history.Session.Count==3600 && history.Recent.Count==60,"Límites de muestras");
+        var csv=Reading.Csv(history.Session);
+        Expect(csv.Split("\r\n",StringSplitOptions.RemoveEmptyEntries).Length==3601 && csv.Contains(";30.25;;40;4;10;;;"),"Valores ausentes y formato CSV");
+        Expect(history.Unsaved && !history.HasBaseline,"Registro pendiente de exportar");
+        history.MarkExported();
+        Expect(!history.Unsaved,"Registro exportado");
+        history.Begin();
+        history.Append(new Reading(DateTimeOffset.UnixEpoch,20.25,69,41,4,10,5,8,66));
+        history.MarkExported();
+        history.Append(new Reading(DateTimeOffset.UnixEpoch.AddSeconds(1),40.25,null,43,4,10,6,8,70));
+        history.Stop();
+        var report = history.Summary();
+        Expect(history.HasBaseline && history.Unsaved && report[0].Prior==30.25 && report[0].Average==30.25 &&
+            report[0].Peak==40.25 && report[0].Delta=="0 pp" && report[1].Average==69 && report[1].Delta=="—" &&
+            report[2].Delta=="+2 pp" && report[5].Average==68,"Comparar partidas con sensores opcionales");
+        if (args.Contains("--sensores"))
+        {
+            using var sensors=new Sensors();
+            sensors.Sample(); Thread.Sleep(450);
+            var live=sensors.Sample();
+            Expect(live.Cpu is >= 0 and <= 100 && live.Memory is >0 and <=100,"Contadores locales");
+            Console.WriteLine($"Sensores en vivo, CPU {live.Cpu:0} %, RAM {live.Memory:0} %, GPU {live.Gpu:0} %, VRAM {live.VramTotal:0} GiB y {live.Temperature} °C.");
+        }
+        Console.WriteLine("OK transformaciones de color, límites y registro CSV.");
         var temp = Directory.CreateTempSubdirectory("Croma_Test_");
         try
         {
+            var colors=Path.Combine(temp.FullName,"mix.json");
+            var palette=new Palette(new Look(254,102,-2,-12),new Look(195,114,2,12));
+            palette.Save(colors);
+            Expect(Palette.Load(colors,185)==palette,"Mezcla persistente");
+            File.WriteAllText(colors,"{");
+            Expect(Palette.Load(colors,307).Current.SaturationPct==307,"Migración desde 2.0");
+            var ini=Path.Combine(temp.FullName,"7952987A","settings.ini");
+            Directory.CreateDirectory(Path.GetDirectoryName(ini)!);
+            const string sampleIni="[picture]\r\nupscaler_mode = balanced  ; escala\r\ntexture_detail=full\r\nresolution=1920x1080\r\ndraw_scale = 90%\r\nframe_generation = 2x\r\ntraffic_density=75%\r\n[untested]\r\nwater_quality=medium";
+            File.WriteAllText(ini,sampleIni,Encoding.UTF8);
+            var source=Target.FromFile(ini);
+            GameFile Config() => new(source,temp.FullName);
+            var prior=File.ReadAllBytes(ini);
+            Config().Apply(true,false,false);
+            string changed=File.ReadAllText(ini);
+            Expect(changed.Contains("mode = performance  ; escala") && changed.Contains("resolution=1920x1080") && changed.Contains("frame_generation = 2x"),"Perfil gráfico y comentarios");
+            Config().Apply(false,true,false);
+            Expect(prior.SequenceEqual(File.ReadAllBytes(ini)),"Restaurar INI byte a byte");
+            File.AppendAllText(ini,"\r\ndraw_scale=10%");
+            try { Config(); throw new Exception("Clave duplicada aceptada"); } catch (InvalidDataException) { }
+            var rust=Path.Combine(temp.FullName,"client.cfg");
+            File.WriteAllText(rust,"graphics.shadowmode \"4\"\ngrass.quality \"55\"\nfps.limit \"120\"");
+            var cfg=Target.FromFile(rust);
+            var rustBytes=File.ReadAllBytes(rust);
+            new GameFile(cfg,temp.FullName).Apply(true,false,false);
+            Expect(File.ReadAllText(rust).Contains("fps.limit \"-1\""),"Rust FPS");
+            new GameFile(cfg,temp.FullName).Apply(false,true,false);
+            Expect(rustBytes.SequenceEqual(File.ReadAllBytes(rust)),"Restaurar Rust");
             int id = 0;
-            foreach (var t in Target.Detect())
+            foreach (var t in args.Contains("--local") ? Target.Detect() : new List<Target>())
             {
                 var original = File.ReadAllBytes(t.FileName);
                 var sample = t with {FileName = Path.Combine(temp.FullName, (++id).ToString() + ".txt")};
@@ -125,7 +193,7 @@ internal static class Check
 
         var app = new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         using var screen = new ScreenFilter();
-        using var pc = new PcMode();
+        using var pc = new PcMode(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
         var w = new MainWindow(screen,pc,true)
         {
             ShowInTaskbar=false,ShowActivated=false, WindowStartupLocation=WindowStartupLocation.Manual,
@@ -136,22 +204,67 @@ internal static class Check
         {
             w.UpdateLayout();
             w.Dispatcher.Invoke(()=>{}, DispatcherPriority.ApplicationIdle);
-            var bmp = new RenderTargetBitmap(680,606,96,96,PixelFormats.Pbgra32);
+            var bmp = new RenderTargetBitmap(1008,686,96,96,PixelFormats.Pbgra32);
             bmp.Render((Visual)w.Content);
             var enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using var stream = File.Create(name + ".png");
             enc.Save(stream);
         }
+        var example = Directory.CreateTempSubdirectory("Croma_UI_");
+        var settings=Path.Combine(example.FullName,"options.txt");
+        File.WriteAllText(settings,"renderDistance:16\nsimulationDistance:12\nparticles:0\nentityShadows:true\nweatherRadius:8\nenableVsync:true\nmaxFps:120\nrenderClouds:true");
+        w.UsePreviewTarget(new Target(Game.Minecraft,"Minecraft  ·  Java",settings));
+        w.CpuName.Text="Ryzen 7 5700X"; w.GpuName.Text="RTX 5060"; w.Ram.Text="32 GB"; w.Hertz.Text="240 Hz"; w.ResolutionNow.Text="1920 × 1080";
+        Click(w.PcBalanced);
+        Expect(w.CpuOpt.IsChecked==true && w.NvOpt.IsChecked==false && w.LimitOpt.IsChecked==false, "Equilibrado");
+        Click(w.DurationButton);
+        Expect(w.DurationText.Text=="30 min","Temporizador");
+        foreach (var label in new[] {"60 min","120 min","Hasta cerrar","30 min"})
+        {
+            Click(w.DurationButton);
+            Expect(w.DurationText.Text == label, "Duración de la sesión " + label);
+        }
+        for (int i=0; i<60; i++) w.AppendReading(new Reading(DateTimeOffset.UnixEpoch.AddSeconds(i),
+            42 + Math.Sin(i*.32)*8 + Math.Sin(i*2.7)*5, 76+Math.Cos(i*.27)*11+Math.Sin(i*1.65)*4, 55+i*.12+Math.Cos(i*.38)*1.3,19.7,32,5.1,8,66));
         Paint("PC");
         Click(w.ColorTab);
+        w.Contrast.Value=108; w.Brightness.Value=3; w.Warmth.Value=8;
+        Click(w.SaveLook);
+        Click(w.Mild);
+        Click(w.Favorite);
+        Expect(w.Contrast.Value==108 && w.Warmth.Value==8 && w.Intensity.Value==185,"Recuperar mezcla");
         Paint("Color");
         Click(w.Extreme);
         Expect(w.Intensity.Value==400,"Selector 400");
         Click(w.Rust);
         Click(w.FpsTab);
+        Click(w.Fast);
         Paint("FPS");
         Click(w.Balanced);
+        example.Delete(true);
+        Click(w.MonitorTab);
+        Expect(w.CpuLine.Points.Count==60,"Gráfica");
+        Paint("Monitor");
+        Click(w.PausePlot);
+        Click(w.Record);
+        w.AppendReading(new Reading(DateTimeOffset.UnixEpoch.AddSeconds(61),55,null,50,4,8,null,null,null));
+        Click(w.Record);
+        Expect(w.Export.IsEnabled && w.CpuLine.Points.Count==60,"Pausa visual y registro");
+        Expect(w.SessionSummary.Visibility==Visibility.Visible && w.SummaryRows.Items.Count==6,"Resumen");
+        Click(w.SummaryButton);
+        Click(w.PausePlot);
+        Expect(w.GpuLoad.Text=="—","Sin GPU");
+        for (int pass=0; pass<2; pass++)
+        {
+            Click(w.Record);
+            for (int i=0;i<60;i++) w.AppendReading(new Reading(DateTimeOffset.UnixEpoch.AddHours(18).AddSeconds(i+pass*90),
+                42 + Math.Sin(i*.32)*8 - 3.2*pass, 76+Math.Cos(i*.27)*11 + 4*pass, 55+i*.12+pass,17.6+i*.0384+.32*pass,32,5.1+.2*pass,8,66+i/10-pass*2));
+            Click(w.Record);
+        }
+        Expect(w.SummaryRows.Items[0] is Metric { Prior: not null },"Historial de dos partidas");
+        Paint("Resumen");
+        Click(w.SummaryButton);
         Click(w.ColorTab);
         if (args.Contains("--desktop"))
         {

@@ -18,3 +18,15 @@ tests/*.png
 /artifacts/
 /publish/
 /.local/
+.env
+.env.*
+*.key
+*.pfx
+*.pem
+*.bundle
+/SHA256SUMS.txt
+/Perfiles/
+/opciones-pc.txt
+/modo-pc.json
+/color-v3.json
+/color.txt

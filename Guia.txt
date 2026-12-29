@@ -1,75 +1,101 @@
-CROMA
-Color y rendimiento para Windows x64
+CROMA 3.0
+Color, rendimiento y monitor del sistema para Windows x64
 
-Pulsa la tecla Windows, escribe Croma y pulsa Intro. También puedes abrir
-Croma.exe. La aplicación usa .NET Desktop Runtime 10 de 64 bits. Recuerda
-el porcentaje de color y los controles elegidos, y se inicia con los modos
-temporales apagados.
+PRIMEROS PASOS
 
-PC
+Extrae el ZIP en una carpeta y abre Croma.exe. La edición completa incluye
+.NET. La edición Lite requiere .NET Desktop Runtime 10 de 64 bits.
+Para encontrar Croma al buscar en Inicio, ejecuta .\Instalar.ps1 desde
+PowerShell en la carpeta extraída. El instalador solo afecta a tu usuario.
+Al actualizar, cierra la ventana anterior de Croma y ábrela desde Inicio.
 
-1. Pulsa «Activar modo FPS» antes de abrir el juego. Minimiza Croma. El modo
-   global es independiente de los perfiles de Rust y Minecraft.
-2. Para volver a los ajustes anteriores, pulsa «Desactivar modo» o cierra
-   Croma. Si se interrumpió la sesión, pulsa «Restaurar PC» al volver.
-3. Si prefieres conservar una opción, desmarca su interruptor antes de
-   activar el modo. Reinicia los juegos que ya estaban abiertos para que
-   lean los ajustes del controlador.
+La app recuerda tus controles y tu mezcla favorita. El filtro y el modo FPS
+arrancan apagados de forma predeterminada. Puedes usarlos por separado.
 
-Windows activa el modo Juego y deshabilita la captura de fondo. En planes
-equilibrado y de ahorro cambia a uno de alto rendimiento si está disponible.
-Respeta los planes personalizados y los que ya son de máximo rendimiento.
+RENDIMIENTO
 
-El rendimiento 3D de NVIDIA usa el perfil global del controlador para
-priorizar potencia y filtrado rápido de texturas. Puede aumentar el consumo
-y perder algo de detalle. La opción de FPS sin límite quita VSync y el tope
-global del controlador, lo que puede provocar cortes en la imagen. Si los
-ves, desactiva el modo, desmarca esa opción y vuelve a activarlo. Cada
-juego y sus perfiles individuales pueden mantener sus propios límites.
+1. Elige Equilibrado para el modo Juego y la prioridad de procesos.
+   Rendimiento añade los dos ajustes globales de NVIDIA cuando son
+   compatibles. También puedes combinar los interruptores a mano.
+2. Pulsa el reloj para elegir 30, 60 o 120 minutos, o Hasta cerrar.
+   Si eliges otra duración con el modo activo, el tiempo vuelve a empezar.
+3. Pulsa Activar modo FPS antes de abrir el juego y minimiza Croma.
+4. Usa Desactivar modo para volver a los ajustes anteriores. Croma intenta
+   restaurarlos también al terminar el tiempo y al salir. Si el equipo se
+   apagó de forma inesperada, pulsa Restaurar PC al volver a abrir Croma.
 
-La prioridad automática da preferencia de CPU a la ventana activa compatible.
-Reduce la prioridad de procesos normales de navegadores y componentes web
-de lanzadores cuando quedan en segundo plano. Respeta las restricciones de
-Windows y los juegos protegidos. No cierra ni suspende esos programas.
-No hay un aumento fijo de FPS. Depende de la carga de CPU, GPU y del juego.
+Optimizar Windows activa el modo Juego y deshabilita la captura de fondo.
+En un plan equilibrado o de ahorro, puede cambiar a alto rendimiento.
+Respeta los planes personalizados. La prioridad automática da preferencia
+a la ventana activa compatible y reduce la prioridad de algunos navegadores
+y componentes de lanzadores en segundo plano. Los programas siguen abiertos.
+
+Máximo rendimiento 3D favorece la potencia y el filtrado rápido de texturas
+en el perfil global de NVIDIA. Puede aumentar el consumo y reducir detalle.
+FPS sin límite en NVIDIA desactiva VSync y el tope global del controlador.
+Si ves cortes de imagen, desactiva el modo y desmarca ese interruptor.
+Cada juego puede mantener su propio límite. La mejora depende de la escena
+y el equipo. Croma no garantiza un aumento de FPS.
 
 COLOR
 
-Arrastra el separador de la foto para comparar. Un doble clic lo centra.
-El 100 % corresponde a tu imagen habitual. Suave equivale al 130 %, Rust al
-185 %, Intenso al 270 % y Extremo al 400 %. Rust es una interpretación propia.
-Los porcentajes se aplican al color de Windows y se suman visualmente al
-ajuste que ya tenga tu monitor. Los valores más altos pueden perder matices.
+Prueba Suave (130 %), Rust (185 %), Intenso (270 %) o Extremo (400 %).
+Ajusta saturación, contraste, brillo y temperatura con los controles o la
+rueda del ratón. Pulsa Guardar mezcla para recordar la combinación actual.
+Mi mezcla recupera el último favorito. Restablecer devuelve el color neutro
+y quita el filtro. Los valores extremos pueden perder matices.
 
-Pulsa «Activar filtro» y minimiza Croma. Con el filtro activo, puedes ajustar
-la saturación en directo. También puedes pulsar Ctrl + Alt + C mientras juegas.
-Si el atajo está ocupado, mira el que aparece al pie de la ventana.
-El botón de reinicio junto a Saturación vuelve al 100 % y desactiva el filtro.
+Cambiar foto abre una imagen local para la vista previa. Se usa solo durante
+esa sesión. Arrastra el separador para comparar el original y el resultado.
+Haz doble clic para centrarlo. También puedes moverlo con las flechas.
 
-El filtro se aplica a todas las pantallas, incluido el escritorio. Cerrar
-Croma lo desactiva. Si el color no cambia en un juego a pantalla completa,
-prueba el modo ventana sin bordes. El HDR y el modo de presentación pueden
-afectar al resultado. La foto es orientativa.
+Pulsa Activar filtro o Ctrl + Alt + C. Si el atajo ya está en uso, prueba
+el que se indica en la pantalla de Color. El efecto se aplica en todas
+las pantallas. Los ajustes del monitor, el HDR y el modo de presentación
+pueden afectar al resultado. Si el filtro no se ve en un juego, prueba
+ventana sin bordes. Al cerrar Croma se retira el filtro que controla la app.
 
 JUEGOS
 
-1. Cierra el juego. En Juegos elige Rust de Steam o la instancia de Minecraft
-   Java que vayas a utilizar. Con la carpeta puedes buscar client.cfg u
-   options.txt si no aparece el perfil deseado.
-2. Elige «Competitivo» para conservar más detalle y el límite de FPS actual,
-   o «Máximo FPS» para reducir la carga gráfica y quitar el límite del juego.
-   Desplázate por la lista de cambios. El rendimiento depende de la escena,
-   el servidor, los mods y el hardware. Sin límite puede aumentar el consumo.
-3. Pulsa «Aplicar perfil». Ya puedes abrir el juego. Los ajustes gráficos
-   permanecen al cerrar Croma. No hace falta dejarla abierta para los FPS.
-4. Para deshacerlos, cierra el juego, elige el mismo perfil de instalación,
-   pulsa «Restaurar», revisa los valores y pulsa «Restaurar ajustes».
+1. Cierra el juego. Elige la instalación de Rust, Minecraft Java o Anachronic
+   (Historia u Online). El botón de carpeta permite buscar client.cfg,
+   options.txt o el settings.ini compatible de Anachronic.
+2. Revisa las columnas Actual y Nuevo. Competitivo o Equilibrado conservan
+   más detalle que Máximos FPS. En Anachronic se conservan la resolución y
+   el valor de generación de fotogramas que ya haya elegido el usuario.
+3. Pulsa Aplicar perfil. Los ajustes del juego permanecen al cerrar Croma.
+4. Para deshacer los cambios, cierra el juego, elige la misma instalación,
+   pulsa Restaurar, revisa la lista y pulsa Restaurar ajustes.
 
-Croma guarda los valores de las opciones que modifica en
-%LOCALAPPDATA%\Croma\Perfiles. Conserva esa carpeta para poder restaurarlos.
-Respeta los cambios manuales posteriores al perfil. La app solo modifica
-opciones gráficas reconocidas que ya existan en el archivo seleccionado.
-Las opciones del modo PC son independientes de las copias de juegos.
-El filtro de color funciona a través de Windows. La pestaña PC sí modifica
-temporalmente las preferencias 3D de NVIDIA que selecciones. Croma no
-instala controladores ni modifica ejecutables.
+Croma cambia únicamente opciones gráficas conocidas presentes en el archivo.
+Al restaurar se conservan las ediciones manuales posteriores al perfil.
+Mantén la carpeta %LOCALAPPDATA%\Croma\Perfiles para poder deshacer cambios.
+
+MONITOR
+
+La gráfica muestra hasta 60 segundos de uso de CPU, GPU y RAM del equipo.
+Los datos de GPU, temperatura y memoria gráfica dependen de la compatibilidad
+con NVIDIA NVML. Una raya indica que falta una lectura. El monitor no cuenta
+los fotogramas del juego.
+
+1. Pulsa Iniciar registro y juega una escena que puedas repetir. Croma toma
+   aproximadamente una muestra por segundo, incluso al minimizar. Pausar
+   gráfica congela la vista y mantiene el registro. Límite de 3600 muestras.
+2. Pulsa Detener. El resumen muestra las medias y los picos del registro.
+   Exportar CSV guarda las muestras en el archivo que elijas.
+3. Cambia un ajuste y pulsa Nuevo registro. Repite la misma escena. Al
+   detenerlo, compara las medias con la sesión anterior. Las diferencias de
+   uso están en puntos porcentuales. La temperatura se compara en grados.
+
+El registro activo y la comparación son temporales. Exporta el CSV antes
+de iniciar otro registro o de salir si quieres conservar las muestras.
+El CSV usa punto y coma como separador y punto decimal.
+
+PRIVACIDAD Y DESINSTALACIÓN
+
+Las preferencias, las copias de ajustes y la recuperación del modo FPS se
+guardan en %LOCALAPPDATA%\Croma. Croma funciona localmente, sin cuenta y
+sin enviar tus fotos, datos de sensores o archivos de juego a servicios web.
+Para quitarla, restaura primero los ajustes que quieras recuperar, cierra
+la app y elimina su acceso directo de Inicio y %LOCALAPPDATA%\Programs\Croma.
+Conserva las copias de ajustes mientras puedas necesitarlas.

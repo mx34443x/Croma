@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private readonly CheckBox[] options;
     private static readonly string PcOptions = Path.Combine(GameFile.Data, "opciones-pc.txt");
     private bool nvAvailable;
-    private readonly Comparison photo;
+    private Comparison photo;
     private readonly DispatcherTimer throttle = new() { Interval = TimeSpan.FromMilliseconds(20) };
     private readonly DispatcherTimer watch = new() { Interval = TimeSpan.FromSeconds(3) };
     private static readonly string Settings = Path.Combine(GameFile.Data, "color.txt");
@@ -34,11 +34,11 @@ public partial class MainWindow : Window
     private nint hwnd;
     private bool ready, registered;
     private int percent => (int)Intensity.Value;
-    private double split = 312;
+    private double split = 372;
     private readonly List<Target> targets = [];
     private Target? selection;
     private GameFile? file;
-    private bool maximum = true, undo;
+    private bool maximum, undo;
     private readonly bool programmaticTest;
 
     internal MainWindow(ScreenFilter filter, PcMode boost, bool test = false, bool resume = false)
@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         options = [WinOpt,NvOpt,LimitOpt,CpuOpt];
         LoadPc();
         photo = new Comparison();
+        Landscape.Source = photo.Source;
         if (!test)
         {
             double scale = Math.Min(1, Math.Min((SystemParameters.WorkArea.Height-20) / Height, (SystemParameters.WorkArea.Width-20) / Width));
@@ -60,9 +61,12 @@ public partial class MainWindow : Window
                 if (int.TryParse(File.ReadAllText(Settings), out int stored) && stored is >= 100 and <= 400) Intensity.Value = stored;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            if (resume && percent > 100)
+            var savedLook = Palette.Load(PaletteFile, percent);
+            favoriteLook = savedLook.Favorite;
+            SetLook(savedLook.Current);
+            if (resume && CurrentLook != Look.Neutral)
             {
-                try { screen.Set(percent); }
+                try { screen.Set(CurrentLook); }
                 catch (Exception ex) { Loaded += (_,_) => Warn(ex.Message); }
             }
         }
@@ -74,7 +78,8 @@ public partial class MainWindow : Window
             }
             catch (Exception) { watch.Stop(); }
         };
-        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) DrawPhoto(); };
+        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) DrawPhoto(); RunSampler(); };
+        InitDashboard();
         ready = true;
         Labels();
         DisplayState();
@@ -116,6 +121,13 @@ public partial class MainWindow : Window
 
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
+        if (history.Unsaved && !programmaticTest &&
+            MessageBox.Show(this, "Hay muestras sin exportar. ¿Salir y descartarlas?",
+                "Croma", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            e.Cancel = true;
+            return;
+        }
         throttle.Stop();
         foreground.Stop();
         if (pc.Active)
@@ -138,6 +150,7 @@ public partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(GameFile.Data);
+            new Palette(CurrentLook, favoriteLook).Save(PaletteFile);
             File.WriteAllText(Settings, percent.ToString());
             File.WriteAllText(PcOptions,string.Concat(options.Select(b => b.IsChecked == true ? "1" : "0")));
         }
@@ -147,6 +160,9 @@ public partial class MainWindow : Window
     private void WindowClosed(object? sender, EventArgs e)
     {
         watch.Stop();
+        sampleClock.Stop();
+        expiryClock.Stop();
+        sensors.Dispose();
         if (registered) UnregisterHotKey(hwnd, ShortcutId);
     }
     private void DragTitle(object sender, MouseButtonEventArgs e)
@@ -159,6 +175,10 @@ public partial class MainWindow : Window
     private void PageClick(object s, RoutedEventArgs e)
     {
         bool fps = s == FpsTab;
+        MonitorPage.Visibility = s == MonitorTab ? Visibility.Visible : Visibility.Collapsed;
+        MonitorTab.Tag = s == MonitorTab ? "on" : null;
+        PageTitle.Text = s == MonitorTab ? "Monitor del sistema" : s == ColorTab ? "Color de pantalla" :
+            fps ? "Perfiles de juego" : "Rendimiento del PC";
         PcPage.Visibility = s == PcTab ? Visibility.Visible : Visibility.Collapsed;
         ColorPage.Visibility = s == ColorTab ? Visibility.Visible : Visibility.Collapsed;
         FpsPage.Visibility = fps ? Visibility.Visible : Visibility.Collapsed;
@@ -172,7 +192,9 @@ public partial class MainWindow : Window
             RefreshSettings();
         }
         else if (s == ColorTab) DrawPhoto();
-        else { Hertz.Text = WindowsMode.Refresh(); PcDisplay(); }
+        else if (s == PcTab) { Hertz.Text = WindowsMode.Refresh(); PcDisplay(); }
+        else if (!frozen) RenderMonitor();
+        RunSampler();
     }
 
     private void LoadPc()
@@ -232,6 +254,7 @@ public partial class MainWindow : Window
         PcButton.IsEnabled = engaged || options.Any(b => b.IsChecked == true);
         PcButton.Background = (Brush)FindResource(pc.Active ? "Mint" : "Accent");
         PcInfo.Text = restore ? "Sesión anterior sin restaurar" : pc.Active ? "Se restaura al cerrar Croma" : "Ajustes temporales";
+        UpdatePcControls(engaged);
         PcStatus();
     }
 
@@ -246,6 +269,7 @@ public partial class MainWindow : Window
     private void PcClick(object sender, RoutedEventArgs e)
     {
         if (programmaticTest) return;
+        bool starting = !pc.Active && !pc.Recovery;
         foreground.Stop();
         Mouse.OverrideCursor = Cursors.Wait;
         try
@@ -253,6 +277,7 @@ public partial class MainWindow : Window
             var issues = pc.Active || pc.Recovery ? pc.Stop() : pc.Start(WinOpt.IsChecked == true,
                 NvOpt.IsChecked == true, LimitOpt.IsChecked == true, CpuOpt.IsChecked == true);
             if (pc.Focus) foreground.Start();
+            if (starting && pc.Active) SetDeadline();
             if (issues.Count > 0) Warn("Algunos ajustes no se pudieron completar.\n\n" + string.Join("\n",issues));
         }
         catch (Exception ex) { Warn(ex.Message); }
@@ -265,18 +290,18 @@ public partial class MainWindow : Window
 
     private void Position(double x)
     {
-        split = Math.Round(Math.Clamp(x, 18, 606));
+        split = Math.Round(Math.Clamp(x, 18, View.Width - 18));
         Canvas.SetLeft(Divider, split - 1);
         Canvas.SetLeft(Knob, split - 17);
-        RightHalf.Rect = new Rect(split, 0, 624 - split, 232);
+        RightHalf.Rect = new Rect(split, 0, View.Width - split, View.Height);
         LeftCaption.Visibility = split < 100 ? Visibility.Hidden : Visibility.Visible;
-        RightCaption.Visibility = split > 520 ? Visibility.Hidden : Visibility.Visible;
+        RightCaption.Visibility = split > View.Width - 110 ? Visibility.Hidden : Visibility.Visible;
     }
     private void DragStart(object sender, MouseButtonEventArgs e)
     {
         View.Focus();
         View.CaptureMouse();
-        Position(e.ClickCount > 1 ? 312 : e.GetPosition(View).X);
+        Position(e.ClickCount > 1 ? View.Width / 2 : e.GetPosition(View).X);
     }
     private void Drag(object sender, MouseEventArgs e)
     {
@@ -300,19 +325,31 @@ public partial class MainWindow : Window
     }
     private void Wheel(object s, MouseWheelEventArgs e)
     {
-        Intensity.Value += Math.Sign(e.Delta) * 5;
+        if (s is Slider slider) slider.Value += Math.Sign(e.Delta) * (slider == Intensity ? 5 : 1);
         e.Handled = true;
     }
     private void PresetClick(object s, RoutedEventArgs e) =>
-        Intensity.Value = s == Mild ? 130 : s == Rust ? 185 : s == Strong ? 270 : 400;
-    private void Reset(object s, RoutedEventArgs e) => Intensity.Value = 100;
+        SetLook(new Look(s == Mild ? 130 : s == Rust ? 185 : s == Strong ? 270 : 400, 100, 0, 0));
+    private void Reset(object s, RoutedEventArgs e)
+    {
+        SetLook(Look.Neutral);
+        throttle.Stop();
+        UpdateFilter();
+    }
+
     private void Labels()
     {
-        ValueNumber.Text = percent.ToString();
-        Mild.Tag = percent == 130 ? "on" : null;
-        Rust.Tag = percent == 185 ? "on" : null;
-        Strong.Tag = percent == 270 ? "on" : null;
-        Extreme.Tag = percent == 400 ? "on" : null;
+        var look = CurrentLook;
+        ValueNumber.Text = percent + " %";
+        ContrastValue.Text = look.Contrast + " %";
+        LightValue.Text = look.Brightness.ToString("+0;-0;0") + " %";
+        WarmValue.Text = look.Warmth.ToString("+0;-0;0");
+        foreach (var (b, pct) in new[] { (Mild,130), (Rust,185), (Strong,270), (Extreme,400) })
+            b.Tag = look == new Look(pct,100,0,0) ? "on" : null;
+        Favorite.IsEnabled = favoriteLook != null;
+        Favorite.Tag = favoriteLook == look ? "on" : null;
+        Favorite.ToolTip = favoriteLook == null ? "Guarda primero una mezcla" : "Recuperar la última mezcla guardada";
+        SaveLook.Content = favoriteLook == look ? "Guardada ✓" : "Guardar mezcla";
     }
 
     private void ToggleColor(object s, RoutedEventArgs e) => Switch();
@@ -324,8 +361,8 @@ public partial class MainWindow : Window
             if (screen.Active) screen.Restore();
             else
             {
-                if (percent == 100) Intensity.Value = 185;
-                screen.Set(percent);
+                if (CurrentLook == Look.Neutral) Intensity.Value = 185;
+                screen.Set(CurrentLook);
             }
         }
         catch (Exception ex) { Warn(ex.Message); }
@@ -337,7 +374,7 @@ public partial class MainWindow : Window
     {
         if (screen.Active)
         {
-            try { screen.Set(percent); }
+            try { screen.Set(CurrentLook); }
             catch (Exception ex)
             {
                 try { screen.Restore(); } catch { }
@@ -352,7 +389,7 @@ public partial class MainWindow : Window
     {
         if (ColorPage.Visibility != Visibility.Visible || WindowState == WindowState.Minimized) return;
         // The global effect already covers this window. Invert it on the left to avoid double saturation.
-        photo.Update(screen.Active ? 100.0 / percent : percent / 100.0);
+        photo.Update(CurrentLook.Transform(screen.Active));
         Before.Source = screen.Active ? photo.Adjusted : photo.Source;
         After.Source = screen.Active ? photo.Source : photo.Adjusted;
     }
@@ -360,9 +397,18 @@ public partial class MainWindow : Window
     private void DisplayState()
     {
         ActiveDot.Visibility = screen.Active ? Visibility.Visible : Visibility.Collapsed;
-        ToggleText.Text = screen.Active ? "Desactivar filtro" : percent == 100 ? "Activar al 185 %" : "Activar filtro";
+        ToggleText.Text = screen.Active ? "Desactivar filtro" : CurrentLook == Look.Neutral ? "Activar al 185 %" : "Activar filtro";
+        ColorNote.Text = screen.Active ? "Filtro activo en todas las pantallas" : "Vista previa · Todas las pantallas";
         Toggle.Background = (Brush)FindResource(screen.Active ? "Mint" : "Accent");
         if (screen.Active) watch.Start(); else watch.Stop();
+    }
+
+    internal void UsePreviewTarget(Target sample)
+    {
+        if (!programmaticTest) throw new InvalidOperationException();
+        targets.Clear();
+        targets.Add(sample);
+        selection = sample;
     }
 
     private void ShowMenu(object sender, RoutedEventArgs e)
@@ -390,7 +436,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Configuración de Rust o Minecraft|client.cfg;options.txt", CheckFileExists = true,
+            Filter = "Configuración de juego|client.cfg;options.txt;settings.ini", CheckFileExists = true,
             Title = "Elegir configuración del juego"
         };
         if (dialog.ShowDialog(this) != true) return;
@@ -430,6 +476,9 @@ public partial class MainWindow : Window
     {
         Restore.IsEnabled = file?.Plan(false, true).Count > 0;
         RestoreText.Text = undo ? "Cancelar" : "Restaurar";
+        bool anachronic = selection?.Game == Game.Anachronic;
+        BalancedLabel.Text = anachronic ? "Equilibrado" : "Competitivo";
+        GameHint.Text = anachronic ? "Se conservan la resolución y la generación de fotogramas." : "Cierra el juego antes de aplicar los cambios.";
         Balanced.Tag = !undo && !maximum ? "on" : null;
         Fast.Tag = !undo && maximum ? "on" : null;
         NextLabel.Text = undo ? "Original" : "Nuevo";
@@ -439,7 +488,7 @@ public partial class MainWindow : Window
         Rows.ItemsSource = changes;
         Count.Text = changes.Count == 1 ? "1 ajuste" : changes.Count + " ajustes";
         NoChanges.Visibility = changes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        NoChanges.Text = error ?? (file == null ? "Elige client.cfg de Rust u options.txt de Minecraft Java."
+        NoChanges.Text = error ?? (file == null ? "Elige client.cfg de Rust, options.txt de Minecraft Java o settings.ini de Anachronic."
             : "El juego ya tiene los ajustes de este perfil.");
         Apply.IsEnabled = changes.Count > 0;
         ListScroll.ScrollToTop();

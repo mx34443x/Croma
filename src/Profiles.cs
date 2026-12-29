@@ -5,7 +5,7 @@ using Microsoft.Win32;
 
 namespace Croma;
 
-internal enum Game { Rust, Minecraft }
+internal enum Game { Rust, Minecraft, Anachronic }
 internal sealed record Target(Game Game, string Name, string FileName)
 {
     internal static Target FromFile(string path)
@@ -15,7 +15,10 @@ internal sealed record Target(Game Game, string Name, string FileName)
             return new(Game.Rust, "Rust  ·  " + file.Directory?.Parent?.Name, file.FullName);
         if (file.Name.Equals("options.txt", StringComparison.OrdinalIgnoreCase))
             return new(Game.Minecraft, "Minecraft  ·  " + file.Directory?.Name, file.FullName);
-        throw new InvalidDataException("Elige client.cfg de Rust u options.txt de Minecraft Java.");
+        if (file.Name.Equals("settings.ini", StringComparison.OrdinalIgnoreCase) &&
+            file.Directory?.Name.Equals("7952987A", StringComparison.OrdinalIgnoreCase) == true)
+            return new(Game.Anachronic, "Anachronic  ·  " + file.Directory.Parent?.Name, file.FullName);
+        throw new InvalidDataException("Elige client.cfg de Rust, options.txt de Minecraft o settings.ini de Anachronic.");
     }
 
     internal static List<Target> Detect()
@@ -58,11 +61,24 @@ internal sealed record Target(Game Game, string Name, string FileName)
         Instances(Path.Combine(roaming, @"PrismLauncher\instances"), "Prism");
         Instances(Path.Combine(roaming, @".minecraft\instances"), "Instancias");
         Add(Game.Minecraft, "Minecraft  ·  Launcher oficial", Path.Combine(roaming, @".minecraft\options.txt"));
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Anachronic");
+        Add(Game.Anachronic, "Anachronic  ·  Historia", Path.Combine(folder, @"data-series-s\7952987A\settings.ini"));
+        Add(Game.Anachronic, "Anachronic  ·  Online", Path.Combine(folder, @"Online\data\7952987A\settings.ini"));
         return found;
     }
 
     internal void RequireClosed()
     {
+        if (Game == Game.Anachronic)
+        {
+            foreach (string exe in new[] { "Anachronic", "larp", "shadermaker", "vimp" })
+            {
+                var open = Process.GetProcessesByName(exe);
+                foreach (var process in open) process.Dispose();
+                if (open.Length > 0) throw new InvalidOperationException("Cierra el juego, Anachronic y VI:MP antes de cambiar el perfil.");
+            }
+            return;
+        }
         const string wait = "Cierra Minecraft antes de cambiar los ajustes.";
         if (Game == Game.Minecraft)
         {
@@ -105,6 +121,12 @@ internal record Change(string Key, string Label, string Before, string After)
             ("graphics.shadowmode", "3") => "Altas", ("graphics.shadowmode", "4") => "Muy altas",
             ("fps.limit", "-1" or "0") or ("maxFps","260") => "Sin límite",
             ("renderDistance" or "simulationDistance", _) => v + " chunks",
+            ("upscaler_mode","balanced") => "Equilibrado", ("upscaler_mode","performance") => "Rendimiento",
+            ("upscaler_mode","ultra performance") => "Ultra rendimiento", ("upscaler_mode","quality") => "Calidad",
+            ("texture_detail","full") => "Completa", ("texture_detail","1 level down") => "Un nivel menos",
+            ("texture_detail","2 levels down") => "Dos niveles menos",
+            (_, "low") => "Bajo", (_, "medium") => "Medio", (_, "high") => "Alto",
+            (_, "off") => "No", (_, "on") => "Sí",
             (_, "false") => "No", (_, "true") => "Sí",
             _ => v
         };
@@ -163,7 +185,36 @@ internal static class Presets
         new("maxFps", "Límite de FPS", "", "260")
     ];
 
-    internal static IReadOnlyList<Option> Options(Game game) => game == Game.Rust ? Rust : Minecraft;
+    // Only graphics keys already present. Preserve the selected display resolution,
+    // rendering backend, frame generation multiplier and all game data.
+    private static readonly Option[] Anachronic =
+    [
+        new("upscaler_mode", "Modo de escalado", "balanced", "performance"),
+        new("texture_detail", "Detalle de texturas", "full", "1 level down"),
+        new("draw_scale", "Distancia de dibujado", "90%", "60%"),
+        new("traffic_density", "Tráfico", "75%", "40%"),
+        new("crowd_density", "Peatones", "75%", "40%"),
+        new("fast_simulation", "Simulación lejana reducida", "on", "on"),
+        new("directional_shadow_quality", "Sombras de sol", "medium", "low"),
+        new("local_shadow_quality", "Sombras locales", "medium", "low"),
+        new("shadow_grass_shadows", "Sombras de hierba", "medium", "low"),
+        new("reflection_quality", "Reflejos", "medium", "low"),
+        new("volumetrics_quality", "Volumetría", "medium", "low"),
+        new("water_quality", "Agua", "medium", "low"),
+        new("particle_quality", "Partículas", "medium", "low"),
+        new("deepsurface_quality", "Superficies", "medium", "low"),
+        new("path_tracing", "Trazado de trayectorias", "off", "off"),
+        new("rt_ultra", "Trazado de rayos ultra", "off", "off"),
+        new("full_reflections", "Reflejos completos", "off", "off"),
+        new("motion_blur", "Desenfoque de movimiento", "off", "off"),
+        new("depth_of_field", "Profundidad de campo", "off", "off"),
+        new("live_vsync", "Sincronización vertical", "", "off")
+    ];
+    internal static IReadOnlyList<Option> Options(Game game) => game switch
+    {
+        Game.Rust => Rust, Game.Minecraft => Minecraft, Game.Anachronic => Anachronic,
+        _ => throw new ArgumentOutOfRangeException(nameof(game))
+    };
     internal static List<Change> Plan(Game game, Dictionary<string,string> current, bool maximum)
     {
         var changes = new List<Change>();

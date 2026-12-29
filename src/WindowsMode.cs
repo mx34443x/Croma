@@ -28,6 +28,8 @@ internal static class WindowsMode
     private struct DisplayMode
     {
         [FieldOffset(68)] public ushort Size;
+        [FieldOffset(172)] public uint Width;
+        [FieldOffset(176)] public uint Height;
         [FieldOffset(184)] public uint Hz;
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)]
@@ -60,6 +62,12 @@ internal static class WindowsMode
     }
     internal static string Memory() => GetPhysicallyInstalledSystemMemory(out var size) ?
         $"{size/(1024.0*1024):0.#} GB" : "—";
+
+    internal static string? Resolution()
+    {
+        var mode = new DisplayMode {Size=220};
+        return EnumDisplaySettings(null,-1,ref mode) && mode.Width > 0 ? $"{mode.Width} × {mode.Height}" : null;
+    }
 
     internal static string Refresh()
     {
